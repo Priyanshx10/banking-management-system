@@ -1,0 +1,1 @@
+package com.priyansh.banking.domain; public enum TransactionType { OPENING_DEPOSIT, DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT }
