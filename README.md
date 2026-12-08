@@ -1,52 +1,62 @@
 # Banking Management System
 
-Java 21 + Spring Boot REST API portfolio project. The original console application remains in the default package; the REST backend is under `com.priyansh.banking`.
+Java 21 / Spring Boot REST API portfolio project. The original console application remains in the default package; the REST backend is under `com.priyansh.banking`.
 
-## Stack
+## Technology
 - Spring Boot 3.5, Java 21, Spring Web, Validation and Spring Security
-- Spring Data JPA + PostgreSQL; H2 for tests
-- BCrypt password hashing; stateless HTTP Basic authentication for this portfolio API
-- Flyway SQL migration for the production profile; Hibernate schema validation in production
-- BigDecimal monetary values, database-generated IDs and pessimistic row locks for transfers
-- Docker, Render Blueprint and GitHub Actions
+- PostgreSQL + Spring Data JPA; H2 for automated tests
+- BCrypt password hashing and stateless HTTP Basic authentication
+- Customer-scoped account authorization on every account read/write
+- BigDecimal money, database transactions and pessimistic row locks for transfers
+- Required idempotency keys for deposits, withdrawals and transfers
+- Database audit events for account opening and financial operations
+- Flyway versioned migrations; Hibernate schema validation in production
+- Actuator health endpoint, Docker and GitHub Actions CI
+- Per-IP token-bucket API rate limiting (single application instance)
 
-## Implemented API
-- Register a customer: `POST /api/v1/auth/register`
-- Create customers and accounts
-- List and retrieve accounts
-- Deposit, withdraw and transfer
-- Read the latest 100 transactions per account
-- Actuator health endpoint: `GET /actuator/health`
-
-Registration JSON:
+## Registration and authentication
+Register with `POST /api/v1/auth/register`:
 ```json
 {"name":"Demo User","email":"demo@example.com","password":"a-long-password-at-least-12"}
 ```
-After registration, send HTTP Basic credentials (email and password) with protected API requests. Passwords are stored as BCrypt hashes. Public registration assigns only the CUSTOMER role.
+The password must be at least 12 characters. Passwords are stored as BCrypt hashes. Public registration creates a CUSTOMER role only. Use HTTP Basic credentials (registered email and password) over HTTPS for protected endpoints.
 
-## Run locally
+## API
+- `POST /api/v1/auth/register` — register a customer
+- `POST /api/v1/accounts` — open an account for the authenticated customer
+- `GET /api/v1/accounts` — list only the authenticated customer's accounts
+- `GET /api/v1/accounts/{number}` — retrieve an owned account
+- `POST /api/v1/accounts/{number}/deposits` — deposit; requires `Idempotency-Key`
+- `POST /api/v1/accounts/{number}/withdrawals` — withdraw; requires `Idempotency-Key`
+- `POST /api/v1/transfers` — transfer between two accounts owned by the same customer; requires `Idempotency-Key`
+- `GET /api/v1/accounts/{number}/transactions` — latest 100 transactions for an owned account
+- `GET /actuator/health` — health check
+
+Example deposit:
+```bash
+curl -u demo@example.com:a-long-password-at-least-12 \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: deposit-unique-001' \
+  -d '{"amount":"25.50"}' \
+  https://YOUR_HOST/api/v1/accounts/ACCOUNT_NUMBER/deposits
+```
+Use a new idempotency key for each distinct financial operation. Reuse of a key is rejected; the idempotency record and money movement are committed in the same database transaction, preventing a successful operation from being applied twice. A retry with the same key receives a conflict-style client error rather than a cached copy of the original response.
+
+## Local development
 Requirements: Java 21, Maven 3.9+, Docker.
 ```bash
 docker compose up --build
 ```
 API base URL: http://localhost:8080/api/v1
 
-## Production profile
-Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (JDBC PostgreSQL URL), `DB_USERNAME`, and `DB_PASSWORD`. The production profile enables Flyway and sets Hibernate to validate the schema. The first migration is in `src/main/resources/db/migration`. Never use sample Compose credentials in a deployed environment.
+## Production configuration
+Set `SPRING_PROFILES_ACTIVE=prod`, `DB_URL` (JDBC PostgreSQL URL), `DB_USERNAME`, and `DB_PASSWORD`. The production profile enables Flyway and Hibernate `ddl-auto=validate`. Migrations are in `src/main/resources/db/migration`. Never use sample Compose credentials in a deployed environment.
 
-## Tests
+## Verification
 ```bash
 mvn clean verify
-```
+docker build -t banking-management-api .
+``
 GitHub Actions runs Maven verification for feature-branch pushes and pull requests to main.
 
-## Important security and deployment limitations
-This is a learning/portfolio demonstration, not a production banking system and must not handle real money or sensitive financial data. Before exposing it publicly, complete and test:
-- Customer-to-account ownership enforcement on every read/write endpoint (currently authenticated users can still reach account operations across customers).
-- JWT or another carefully managed production authentication mechanism, plus login/token lifecycle if JWT is selected. Current implementation uses HTTP Basic over TLS.
-- Idempotency keys for deposit, withdrawal and transfer requests.
-- Separate immutable audit events, administrative role workflows, rate limiting and abuse controls.
-- PostgreSQL-backed integration/concurrency/rollback tests, backup/restore verification, secret rotation, monitoring and a security review.
-- Review the Render free database lifecycle and availability limits before using it for a public demo.
-
-Do not merge this feature branch into main or describe the app as production-grade until these gaps are closed and CI passes on the final commit.
+## Deployment and security scope
+This is a portfolio demonstration, not a regulated or production banking platform. Do not use it for real funds or sensitive financial data. The built-in rate limiter is in-memory/per-instance and should be replaced by a distributed gateway or shared limiter for horizontally scaled deployments. HTTP Basic must only be used behind HTTPS. Configure platform secrets, database backups and monitoring. Review Render's free-tier database lifecycle before using it for a public demo. Have the final code independently security-reviewed before exposing it to untrusted traffic.
