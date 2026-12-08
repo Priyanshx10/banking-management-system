@@ -1,7 +1,7 @@
 package com.priyansh.banking;
 import com.fasterxml.jackson.databind.ObjectMapper; import org.junit.jupiter.api.Test; import org.springframework.beans.factory.annotation.Autowired; import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc; import org.springframework.boot.test.context.SpringBootTest; import org.springframework.http.MediaType; import org.springframework.test.web.servlet.MockMvc;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*; import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-@SpringBootTest @AutoConfigureMockMvc class BankingApiIntegrationTest {
+import org.springframework.security.test.context.support.WithMockUser; import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*; import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+@SpringBootTest @AutoConfigureMockMvc @WithMockUser(username="test@example.com",roles="CUSTOMER") class BankingApiIntegrationTest {
  @Autowired MockMvc mvc; @Autowired ObjectMapper mapper;
  @Test void createsCustomerAccountAndDeposits() throws Exception {
   String c=mvc.perform(post("/api/v1/customers").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Test User\",\"email\":\"test@example.com\"}")).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
