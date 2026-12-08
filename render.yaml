@@ -3,7 +3,7 @@ services:
     name: banking-management-api
     runtime: docker
     plan: free
-    branch: feature/spring-boot-production-upgrade
+    branch: main
     healthCheckPath: /actuator/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
