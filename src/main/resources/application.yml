@@ -7,10 +7,22 @@ spring:
     password: ${DB_PASSWORD:banking}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${DDL_AUTO:update}
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
 server:
   port: ${PORT:8080}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
