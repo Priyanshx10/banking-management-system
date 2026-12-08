@@ -10,7 +10,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import java.util.UUID;
+import java.util.UUID;\nimport java.util.Map;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -31,9 +31,7 @@ class BankingApiIntegrationTest {
  private String account(String opening) throws Exception {
   String body=mvc.perform(post("/api/v1/accounts").with(user(email).roles("CUSTOMER"))
    .contentType(MediaType.APPLICATION_JSON)
-   .content("""
-    {"type":"SAVINGS","openingBalance":"%s"}
-    """.formatted(opening)))
+   .content(mapper.writeValueAsString(Map.of("type","SAVINGS","openingBalance",opening))))
    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
   return mapper.readTree(body).get("accountNumber").asText();
  }
@@ -42,7 +40,7 @@ class BankingApiIntegrationTest {
   String number=account("100.00");
   mvc.perform(post("/api/v1/accounts/"+number+"/deposits").with(user(email).roles("CUSTOMER"))
    .header("Idempotency-Key","deposit-"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
-   .content("""{"amount":"25.50"}"""))
+   .content(mapper.writeValueAsString(Map.of("amount","25.50"))))
    .andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(125.50));
  }
 
@@ -61,7 +59,7 @@ class BankingApiIntegrationTest {
   for(int i=0;i<2;i++) {
    var request=post("/api/v1/accounts/"+number+"/deposits").with(user(email).roles("CUSTOMER"))
     .header("Idempotency-Key",key).contentType(MediaType.APPLICATION_JSON)
-    .content("""{"amount":"10.00"}""");
+    .content(mapper.writeValueAsString(Map.of("amount","10.00")));
    if(i==0) mvc.perform(request).andExpect(status().isOk());
    else mvc.perform(request).andExpect(status().isBadRequest());
   }
@@ -73,7 +71,7 @@ class BankingApiIntegrationTest {
   String number=account("10.00");
   mvc.perform(post("/api/v1/accounts/"+number+"/withdrawals").with(user(email).roles("CUSTOMER"))
    .header("Idempotency-Key","withdraw-"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
-   .content("""{"amount":"20.00"}"""))
+   .content(mapper.writeValueAsString(Map.of("amount","20.00"))))
    .andExpect(status().isBadRequest());
   mvc.perform(get("/api/v1/accounts/"+number).with(user(email).roles("CUSTOMER")))
    .andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(10.00));
@@ -83,9 +81,7 @@ class BankingApiIntegrationTest {
   String from=account("100.00"),to=account("5.00");
   mvc.perform(post("/api/v1/transfers").with(user(email).roles("CUSTOMER"))
    .header("Idempotency-Key","transfer-"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
-   .content("""
-    {"fromAccount":"%s","toAccount":"%s","amount":"30.00"}
-    """.formatted(from,to)))
+   .content(mapper.writeValueAsString(Map.of("fromAccount",from,"toAccount",to,"amount","30.00"))))
    .andExpect(status().isNoContent());
   mvc.perform(get("/api/v1/accounts/"+from).with(user(email).roles("CUSTOMER")))
    .andExpect(jsonPath("$.balance").value(70.00));
@@ -97,16 +93,14 @@ class BankingApiIntegrationTest {
   String number=account("10.00");
   mvc.perform(post("/api/v1/accounts/"+number+"/deposits").with(user(email).roles("CUSTOMER"))
    .header("Idempotency-Key","bad-"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON)
-   .content("""{"amount":"-1.00"}"""))
+   .content(mapper.writeValueAsString(Map.of("amount","-1.00"))))
    .andExpect(status().isBadRequest());
  }
 
  @Test void registrationStoresPasswordAndAllowsBasicAuthentication() throws Exception {
   String registered="register-"+UUID.randomUUID()+"@example.com";
   mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
-   .content("""
-    {"name":"Registered User","email":"%s","password":"very-long-password-123"}
-    """.formatted(registered)))
+   .content(mapper.writeValueAsString(Map.of("name","Registered User","email",registered,"password","very-long-password-123"))))
    .andExpect(status().isCreated());
   mvc.perform(get("/api/v1/accounts").with(httpBasic(registered,"very-long-password-123")))
    .andExpect(status().isOk());
