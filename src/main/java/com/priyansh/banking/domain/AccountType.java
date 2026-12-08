@@ -1,0 +1,1 @@
+package com.priyansh.banking.domain; public enum AccountType { SAVINGS, CURRENT }

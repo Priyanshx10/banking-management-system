@@ -1,0 +1,12 @@
+package com.priyansh.banking.api;
+import com.priyansh.banking.api.BankingDtos.*; import com.priyansh.banking.service.BankingService; import jakarta.validation.Valid; import org.springframework.http.*; import org.springframework.security.core.annotation.AuthenticationPrincipal; import org.springframework.security.core.userdetails.UserDetails; import org.springframework.web.bind.annotation.*; import java.util.List;
+@RestController @RequestMapping("/api/v1") public class BankingController {
+ private final BankingService service; public BankingController(BankingService s){service=s;}
+ @PostMapping("/accounts") public ResponseEntity<AccountResponse> createAccount(@AuthenticationPrincipal UserDetails user,@Valid @RequestBody CreateAccountRequest r){return ResponseEntity.status(HttpStatus.CREATED).body(service.createAccount(user.getUsername(),r));}
+ @GetMapping("/accounts") public List<AccountResponse> accounts(@AuthenticationPrincipal UserDetails user){return service.listAccounts(user.getUsername());}
+ @GetMapping("/accounts/{number}") public AccountResponse account(@AuthenticationPrincipal UserDetails user,@PathVariable String number){return service.getAccount(user.getUsername(),number);}
+ @PostMapping("/accounts/{number}/deposits") public AccountResponse deposit(@AuthenticationPrincipal UserDetails user,@PathVariable String number,@Valid @RequestBody MoneyRequest r,@RequestHeader("Idempotency-Key") String key){return service.deposit(user.getUsername(),number,r.amount(),key);}
+ @PostMapping("/accounts/{number}/withdrawals") public AccountResponse withdraw(@AuthenticationPrincipal UserDetails user,@PathVariable String number,@Valid @RequestBody MoneyRequest r,@RequestHeader("Idempotency-Key") String key){return service.withdraw(user.getUsername(),number,r.amount(),key);}
+ @PostMapping("/transfers") public ResponseEntity<Void> transfer(@AuthenticationPrincipal UserDetails user,@Valid @RequestBody TransferRequest r,@RequestHeader("Idempotency-Key") String key){service.transfer(user.getUsername(),r,key);return ResponseEntity.noContent().build();}
+ @GetMapping("/accounts/{number}/transactions") public List<TransactionResponse> history(@AuthenticationPrincipal UserDetails user,@PathVariable String number){return service.history(user.getUsername(),number);}
+}
