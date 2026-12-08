@@ -72,4 +72,13 @@ class BankingApiIntegrationTest {
    .header("Idempotency-Key","bad-"+UUID.randomUUID()).contentType(MediaType.APPLICATION_JSON).content("{\"amount\":\"-1.00\"}"))
    .andExpect(status().isBadRequest());
  }
-}
+
+ @Test void registrationStoresPasswordAndAllowsBasicAuthentication() throws Exception {
+  String registered="register-"+UUID.randomUUID()+"@example.com";
+  mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+   .content("{\\"name\\":\\"Registered User\\",\\"email\\":\\""+registered+"\\",\\"password\\":\\"very-long-password-123\\"}"))
+   .andExpect(status().isCreated());
+  mvc.perform(get("/api/v1/accounts").with(httpBasic(registered,"very-long-password-123")))
+   .andExpect(status().isOk());
+ }
+}\n
