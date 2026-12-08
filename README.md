@@ -1,80 +1,54 @@
-# Banking Management System — P-01
+# Banking Management System
 
-A console-based Java banking application built as the first project in the Java Backend portfolio.
+Java 21 + Spring Boot REST API portfolio project. The original console application remains in the default package; the new REST backend is under `com.priyansh.banking`.
+
+## Stack
+- Spring Boot 3.5, Java 21, Spring Web and Bean Validation
+- Spring Data JPA + PostgreSQL
+- BigDecimal money representation and database-generated primary keys
+- Atomic transfers using database transactions and pessimistic row locks
+- JUnit 5 / Spring Boot integration tests with H2
+- Docker Compose and GitHub Actions CI
 
 ## Features
-
-- Customer creation and validation
-- Bank account creation
-- Automatic account-number generation
-- Multiple accounts per customer
-- Savings and Current account types
-- Deposit and withdrawal
-- Insufficient-balance validation
-- Account lookup and account validation
-- Account-to-account transfers
-- Transaction history
-- Basic savings interest calculation
-- Exception handling
-- Interactive menu
-- Git/GitHub workflow
-
-## Project Structure
-
-```text
-banking-management-system/
-├── src/
-│   └── main/
-│       └── java/
-│           ├── Main.java
-│           ├── Customer.java
-│           ├── BankAccount.java
-│           ├── SavingsAccount.java
-│           ├── CurrentAccount.java
-│           ├── Transaction.java
-│           ├── BankingException.java
-│           └── BankingService.java
-├── .gitignore
-└── README.md
-```
+- Create customers and savings/current accounts
+- List and retrieve accounts
+- Deposit and withdraw with validation
+- Atomic account-to-account transfers
+- Persist transaction history (latest 100 per account)
+- Consistent API error responses
 
 ## Run locally
+Requirements: Java 21, Maven 3.9+, Docker.
+```bash
+docker compose up --build
+```
+API base URL: http://localhost:8080/api/v1
 
-From the project root:
+Or start PostgreSQL separately and run `mvn spring-boot:run`. Configure `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for your environment. Compose credentials are development-only.
 
-```powershell
-javac src/main/java/*.java
-java -cp src/main/java Main
+## API
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/customers` | Create customer |
+| POST | `/accounts` | Open account |
+| GET | `/accounts` | List accounts |
+| GET | `/accounts/{number}` | Account details |
+| POST | `/accounts/{number}/deposits` | Deposit |
+| POST | `/accounts/{number}/withdrawals` | Withdraw |
+| POST | `/transfers` | Transfer |
+| GET | `/accounts/{number}/transactions` | Latest 100 transactions |
+
+## Example
+```bash
+curl -X POST http://localhost:8080/api/v1/customers -H 'Content-Type: application/json' -d '{"name":"Priyansh Yadav","email":"priyansh@example.com"}'
 ```
 
-The application starts with a demo customer and savings account.
+## Tests
+```bash
+mvn clean verify
+```
+CI runs this command on feature branch pushes and pull requests.
 
-## Engineering Concepts
-
-- Encapsulation
-- Composition
-- Inheritance
-- Polymorphism
-- Abstract classes
-- Collections (`Map`, `List`)
-- Exception handling
-- Static ID generation
-- Date/time handling
-- Basic business validation
-
-## Portfolio Completion Standard
-
-P-01 is considered complete after:
-
-1. All required features are implemented.
-2. The application compiles and runs.
-3. Core and edge cases are tested.
-4. Code is committed to Git.
-5. The completed branch is pushed to GitHub.
-6. README documentation is present.
-
-## Important note about deployment
-
-This project is intentionally a console Java application. A browser-accessible deployment would require turning it into a REST/Spring Boot application, which belongs to the later Spring Boot projects in the portfolio.
-
-For P-01, the recommended deployment milestone is packaging/running the Java application on an EC2 instance. A public HTTP API will be introduced in the later REST projects.
+## Production-readiness gaps
+This is a learning/portfolio backend, not a production banking system. Before public deployment, add authentication/authorization and customer ownership checks, idempotency keys, audit controls, rate limiting, secrets management, Flyway migrations, observability, backups, TLS, and a security review. Do not use the sample Compose credentials in a deployed environment.
