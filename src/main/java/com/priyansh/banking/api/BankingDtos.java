@@ -3,7 +3,7 @@ import com.priyansh.banking.domain.*; import jakarta.validation.constraints.*; i
 public final class BankingDtos { private BankingDtos(){}
  public record CreateCustomerRequest(@NotBlank @Size(max=120) String name,@NotBlank @Email @Size(max=180) String email){}
  public record CustomerResponse(Long id,String name,String email,Instant createdAt){public static CustomerResponse from(Customer c){return new CustomerResponse(c.getId(),c.getName(),c.getEmail(),c.getCreatedAt());}}
- public record CreateAccountRequest(@NotNull Long customerId,@NotNull AccountType type,@NotNull @DecimalMin("0.00") @Digits(integer=17,fraction=2) BigDecimal openingBalance){}
+ public record CreateAccountRequest(@NotNull AccountType type,@NotNull @DecimalMin("0.00") @Digits(integer=17,fraction=2) BigDecimal openingBalance){}
  public record AccountResponse(String accountNumber,Long customerId,String customerName,AccountType type,BigDecimal balance,boolean active){public static AccountResponse from(BankAccount a){return new AccountResponse(a.getAccountNumber(),a.getCustomer().getId(),a.getCustomer().getName(),a.getType(),a.getBalance(),a.isActive());}}
  public record MoneyRequest(@NotNull @DecimalMin("0.01") @Digits(integer=17,fraction=2) BigDecimal amount){}
  public record TransferRequest(@NotBlank String fromAccount,@NotBlank String toAccount,@NotNull @DecimalMin("0.01") @Digits(integer=17,fraction=2) BigDecimal amount){}
