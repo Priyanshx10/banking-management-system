@@ -18,3 +18,5 @@ jobs:
           cache: maven
       - name: Verify
         run: mvn --batch-mode --no-transfer-progress verify
+      - name: Build Docker image
+        run: docker build --tag banking-management-api:test .
