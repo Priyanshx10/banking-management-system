@@ -56,7 +56,7 @@ The production output is written to `dist/`.
 - Add `VITE_API_BASE_URL=https://YOUR-BACKEND-HOST/api/v1` to the Production environment.
 - Redeploy after setting the environment variable.
 
-The backend must allow the deployed frontend origin in its CORS configuration. Serve the backend over HTTPS in production.
+The backend must allow the deployed frontend origin in its CORS configuration. Set the backend environment variable `APP_CORS_ALLOWED_ORIGINS` to a comma-separated list of exact origins, for example `https://your-frontend.vercel.app,http://localhost:5173`. The Spring Security CORS policy allows GET, POST, and preflight OPTIONS requests and the `Authorization`, `Content-Type`, `Accept`, and `Idempotency-Key` headers. Do not use `*` for production origins. Serve the backend over HTTPS in production.
 
 ## Backend contract used
 
