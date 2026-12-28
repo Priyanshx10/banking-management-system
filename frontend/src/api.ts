@@ -1,7 +1,7 @@
 export type Account = { accountNumber: string; customerId: number; customerName: string; type: 'SAVINGS' | 'CURRENT'; balance: number | string; active: boolean };
 export type Transaction = { id: number; accountNumber: string; type: string; amount: number | string; relatedAccountNumber?: string | null; description?: string | null; createdAt: string };
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api/v1').replace(/\/$/, '');
 const AUTH_KEY = 'northstar.basicAuth';
 export const getAuth = () => sessionStorage.getItem(AUTH_KEY);
 export const setAuth = (value: string) => sessionStorage.setItem(AUTH_KEY, value);
