@@ -76,3 +76,13 @@ Deposit, withdrawal, and transfer requests send a unique `Idempotency-Key` heade
 This frontend follows the current backend contract, which uses HTTP Basic authentication. Credentials are held in `sessionStorage` for the current browser tab/session and sent over HTTPS in production. This is a practical integration for the current project, not a claim of production banking certification. Before handling real financial data, prefer a backend-managed session or short-lived token architecture, add CSRF protections appropriate to that architecture, and complete security review, rate limiting, monitoring, and penetration testing.
 
 The registration flow only creates CUSTOMER users. There is no admin dashboard in this frontend because the current API does not expose an admin workflow.
+
+## Backend end-to-end smoke test
+
+Against a disposable test database/backend, run:
+
+```bash
+API_BASE_URL=http://localhost:8080/api/v1 npm run test:e2e
+```
+
+The script creates a uniquely named throwaway customer and exercises authentication, anonymous access rejection, account creation, deposit, withdrawal, own-account transfer, and transaction history. It creates persistent records: use only a disposable test environment, never a production banking database. Set `SMOKE_TEST_PASSWORD` only if your test backend requires a different password policy. The script prints the generated test email but never prints the password.
